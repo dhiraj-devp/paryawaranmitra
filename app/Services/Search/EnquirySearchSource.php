@@ -21,6 +21,7 @@ class EnquirySearchSource implements SearchSource
         return Enquiry::query()
             ->where(function ($query) use ($like) {
                 $query->where('number', 'like', $like)
+                    ->orWhere('file_code', 'like', $like)
                     ->orWhere('contact_name', 'like', $like)
                     ->orWhere('mobile', 'like', $like)
                     ->orWhere('email', 'like', $like);
@@ -30,7 +31,7 @@ class EnquirySearchSource implements SearchSource
             ->get()
             ->map(fn (Enquiry $enquiry) => new SearchResult(
                 type: __('ui.search.types.enquiry'),
-                title: $enquiry->number.' — '.$enquiry->contact_name,
+                title: $enquiry->displayIdentifier().' — '.$enquiry->contact_name,
                 subtitle: $enquiry->status->label(),
                 url: route($actor->portal->value.'.enquiries.show', $enquiry),
             ));

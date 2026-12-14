@@ -7,7 +7,9 @@ use App\Actions\Catalog\SetServiceStatus;
 use App\Enums\RecordStatus;
 use App\Http\Requests\ChangeCatalogStatusRequest;
 use App\Http\Requests\SaveServiceRequest;
+use App\Models\MasterDocument;
 use App\Models\Service;
+use App\Models\WorkflowTemplate;
 use App\Support\LikeTerm;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,15 +59,27 @@ class ServiceController extends Controller
         $service = new Service;
         $service->setRelation('industries', collect());
 
+        $service->setRelation('requiredDocuments', collect());
+        $service->setRelation('workflowAssignment', null);
+
         return view('services.create', [
             'service' => $service,
             'categories' => Service::query()->distinct()->orderBy('category')->pluck('category'),
+            'catalogue' => MasterDocument::query()->with('category')->where('status', RecordStatus::Active)->orderBy('name')->get(),
+            'workflows' => WorkflowTemplate::query()->where('status', RecordStatus::Active)->orderBy('name')->get(),
         ]);
     }
 
     public function store(SaveServiceRequest $request, SaveService $action): RedirectResponse
     {
-        $service = $action->execute($request->serviceAttributes(), $request->industries(), $request->user());
+        $service = $action->execute(
+            $request->serviceAttributes(),
+            $request->industries(),
+            $request->user(),
+            documents: $request->documentRows(),
+            syncWorkflow: $request->boolean('sync_workflow'),
+            workflowId: $request->filled('workflow_template_id') ? (int) $request->input('workflow_template_id') : null,
+        );
 
         return redirect()
             ->to($this->portalRoute('services.show', $service))
@@ -87,17 +101,27 @@ class ServiceController extends Controller
     {
         $this->authorize('update', $service);
 
-        $service->load('industries');
+        $service->load(['industries', 'requiredDocuments', 'workflowAssignment']);
 
         return view('services.edit', [
             'service' => $service,
             'categories' => Service::query()->distinct()->orderBy('category')->pluck('category'),
+            'catalogue' => MasterDocument::query()->with('category')->where('status', RecordStatus::Active)->orderBy('name')->get(),
+            'workflows' => WorkflowTemplate::query()->where('status', RecordStatus::Active)->orderBy('name')->get(),
         ]);
     }
 
     public function update(SaveServiceRequest $request, Service $service, SaveService $action): RedirectResponse
     {
-        $action->execute($request->serviceAttributes(), $request->industries(), $request->user(), $service);
+        $action->execute(
+            $request->serviceAttributes(),
+            $request->industries(),
+            $request->user(),
+            $service,
+            $request->documentRows(),
+            $request->boolean('sync_workflow'),
+            $request->filled('workflow_template_id') ? (int) $request->input('workflow_template_id') : null,
+        );
 
         return redirect()
             ->to($this->portalRoute('services.show', $service))

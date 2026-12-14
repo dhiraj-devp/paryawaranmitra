@@ -26,6 +26,7 @@ class SaveIndustryUnitRequest extends FormRequest
         $this->merge([
             'name' => trim((string) $this->input('name', '')),
             'activity' => $this->blankToNull('activity'),
+            'product_name' => $this->blankToNull('product_name'),
             'site_address_line' => trim((string) $this->input('site_address_line', '')),
             'site_landmark' => $this->blankToNull('site_landmark'),
             'site_village' => $this->blankToNull('site_village'),
@@ -36,6 +37,7 @@ class SaveIndustryUnitRequest extends FormRequest
             'plot_number' => $this->blankToNull('plot_number'),
             'site_contact_name' => $this->blankToNull('site_contact_name'),
             'site_contact_phone' => $this->digitsOrNull('site_contact_phone'),
+            'owner_name' => $this->blankToNull('owner_name'),
             'notes' => $this->blankToNull('notes'),
         ]);
     }
@@ -49,6 +51,7 @@ class SaveIndustryUnitRequest extends FormRequest
             'name' => ['required', 'string', 'min:2', 'max:200'],
             'industry_category' => ['required', 'string', Rule::in(config('industries.categories', []))],
             'activity' => ['nullable', 'string', 'max:2000'],
+            'product_name' => ['nullable', 'string', 'max:255'],
             'site_address_line' => ['required', 'string', 'max:255'],
             'site_landmark' => ['nullable', 'string', 'max:255'],
             'site_village' => ['nullable', 'string', 'max:120'],
@@ -59,6 +62,7 @@ class SaveIndustryUnitRequest extends FormRequest
             'plot_number' => ['nullable', 'string', 'max:80'],
             'site_contact_name' => ['nullable', 'string', 'max:120'],
             'site_contact_phone' => ['nullable', 'string', 'regex:/^[0-9]{10,12}$/'],
+            'owner_name' => ['nullable', 'string', 'max:160'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];
     }
@@ -110,6 +114,8 @@ class SaveIndustryUnitRequest extends FormRequest
             'site_district' => __('ui.units.district'),
             'site_pincode' => __('ui.units.pincode'),
             'plot_number' => __('ui.units.plot'),
+            'product_name' => __('ui.units.product_name'),
+            'owner_name' => __('ui.units.owner_name'),
         ];
     }
 

@@ -60,6 +60,39 @@
         </div>
     </x-ui.card>
 
+    <x-ui.card class="p-5" x-data="{ managed: {{ old('managed_by_agent', $client->agent_id) ? 'true' : 'false' }}, choice: '{{ old('agent_choice', 'existing') }}' }">
+        <label class="flex items-start gap-2 text-sm font-semibold">
+            <input type="checkbox" name="managed_by_agent" value="1" class="mt-0.5" x-model="managed" @checked(old('managed_by_agent', $client->agent_id))>
+            <span>{{ __('filing.agent_toggle') }}</span>
+        </label>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2" x-show="managed" x-cloak>
+            <x-ui.select id="agent_choice" name="agent_choice" :label="__('filing.agent_heading')" x-model="choice">
+                <option value="existing">{{ __('filing.agent_existing') }}</option>
+                <option value="new">{{ __('filing.agent_new') }}</option>
+            </x-ui.select>
+            <div x-show="choice === 'existing'">
+                <x-ui.select id="agent_id" name="agent_id" :label="__('filing.agents')" :error="$errors->first('agent_id')">
+                    <option value="">{{ __('filing.agent_existing') }}</option>
+                    @foreach (($agents ?? collect()) as $agent)
+                        <option value="{{ $agent->id }}" @selected((string) old('agent_id', $client->agent_id) === (string) $agent->id)>{{ $agent->name }}</option>
+                    @endforeach
+                </x-ui.select>
+            </div>
+            <div class="sm:col-span-2 grid gap-4 sm:grid-cols-2" x-show="choice === 'new'" x-cloak>
+                <x-ui.input id="agent_name" name="agent_name" :label="__('filing.agent_name')" :value="old('agent_name')" :error="$errors->first('agent_name')" />
+                <x-ui.input id="agent_contact_name" name="agent_contact_name" :label="__('filing.agent_contact')" :value="old('agent_contact_name')" />
+                <x-ui.input id="agent_mobile" name="agent_mobile" :label="__('filing.agent_mobile')" :value="old('agent_mobile')" />
+                <x-ui.input id="agent_email" name="agent_email" type="email" :label="__('filing.agent_email')" :value="old('agent_email')" />
+                <div class="sm:col-span-2">
+                    <x-ui.input id="agent_office_address" name="agent_office_address" :label="__('filing.agent_address')" :value="old('agent_office_address')" />
+                </div>
+                <div class="sm:col-span-2">
+                    <x-ui.textarea id="agent_notes" name="agent_notes" :label="__('filing.agent_notes')">{{ old('agent_notes') }}</x-ui.textarea>
+                </div>
+            </div>
+        </div>
+    </x-ui.card>
+
     <x-ui.card class="p-5">
         <x-ui.textarea id="notes" name="notes" :label="__('ui.clients.notes')" :error="$errors->first('notes')">{{ old('notes', $client->notes) }}</x-ui.textarea>
     </x-ui.card>

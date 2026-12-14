@@ -15,6 +15,17 @@
                 <option value="{{ $option->value }}" @selected($status === $option->value)>{{ $option->label() }}</option>
             @endforeach
         </x-ui.select>
+        <x-ui.select id="work-order-service" name="service_id" :label="__('ui.work_orders.service')">
+            <option value="">{{ __('ui.status.all') }}</option>
+            @foreach ($services as $service)
+                <option value="{{ $service->id }}" @selected((int) $serviceId === $service->id)>{{ $service->name }}</option>
+            @endforeach
+        </x-ui.select>
+        <x-ui.select id="work-order-documents" name="documents" :label="__('filing.documents_filter')">
+            <option value="">{{ __('filing.documents_all') }}</option>
+            <option value="pending" @selected($documents === 'pending')>{{ __('filing.documents_pending') }}</option>
+            <option value="complete" @selected($documents === 'complete')>{{ __('filing.documents_complete') }}</option>
+        </x-ui.select>
         <x-ui.button variant="secondary">{{ __('ui.work_orders.filter') }}</x-ui.button>
     </form>
 
@@ -31,6 +42,8 @@
                     <th class="px-4 py-3 font-medium">{{ __('ui.work_orders.client') }}</th>
                     <th class="px-4 py-3 font-medium">{{ __('ui.work_orders.unit') }}</th>
                     <th class="px-4 py-3 font-medium">{{ __('ui.work_orders.service') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('filing.current_stage') }}</th>
+                    <th class="px-4 py-3 font-medium">{{ __('filing.progress') }}</th>
                     <th class="px-4 py-3 font-medium">{{ __('ui.work_orders.assignee') }}</th>
                     <th class="px-4 py-3 font-medium">{{ __('ui.status.label') }}</th>
                     <th class="px-4 py-3 font-medium">{{ __('ui.work_orders.start_date') }}</th>
@@ -48,6 +61,8 @@
                         <td class="px-4 py-3">{{ $workOrder->client?->legal_name }}</td>
                         <td class="px-4 py-3">{{ $workOrder->industryUnit?->name }}</td>
                         <td class="px-4 py-3">{{ $workOrder->service?->name }}</td>
+                        <td class="px-4 py-3">{{ $workOrder->currentStage()?->name ?: '—' }}</td>
+                        <td class="px-4 py-3">{{ (int) $workOrder->collected_documents_count }}/{{ (int) $workOrder->required_documents_count }}</td>
                         <td class="px-4 py-3">{{ $workOrder->assignee?->name ?: '—' }}</td>
                         <td class="px-4 py-3"><x-ui.badge :tone="$workOrder->status->tone()">{{ $workOrder->status->label() }}</x-ui.badge></td>
                         <td class="px-4 py-3">{{ $workOrder->start_date?->format('d-m-Y') }}</td>

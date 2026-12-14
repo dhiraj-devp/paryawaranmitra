@@ -13,14 +13,31 @@ class NavigationBuilder
      */
     public function groups(User $user, Portal $portal): array
     {
-        $groups = [];
+        $rawGroups = config('navigation.groups', []);
+        $grouped = [];
 
-        foreach (config('navigation.groups') as $group) {
-            $items = [];
+        foreach ($rawGroups as $group) {
+            $groupKey = $group['key'] ?? null;
+            if (! $groupKey) {
+                continue;
+            }
 
-            foreach ($group['items'] as $item) {
+            if (! isset($grouped[$groupKey])) {
+                $grouped[$groupKey] = [
+                    'key' => $groupKey,
+                    'label' => __('ui.nav.groups.'.$groupKey),
+                    'items' => [],
+                    'seenItems' => [],
+                ];
+            }
+
+            foreach ($group['items'] ?? [] as $item) {
+                $itemKey = $item['key'] ?? null;
+                if (! $itemKey || isset($grouped[$groupKey]['seenItems'][$itemKey])) {
+                    continue;
+                }
+
                 $permission = $item['permission'] ?? null;
-
                 if (is_string($permission) && ! $user->hasPermission($permission)) {
                     continue;
                 }
@@ -29,24 +46,26 @@ class NavigationBuilder
                 $name = $route ? $portal->value.'.'.$route : null;
                 $href = $name && Route::has($name) ? route($name) : null;
 
-                $items[] = [
-                    'key' => $item['key'],
-                    'label' => __('ui.nav.items.'.$item['key']),
+                $grouped[$groupKey]['seenItems'][$itemKey] = true;
+                $grouped[$groupKey]['items'][] = [
+                    'key' => $itemKey,
+                    'label' => __('ui.nav.items.'.$itemKey),
                     'icon' => $item['icon'],
                     'href' => $href,
                     'current' => $this->isCurrent($portal, $item['active'] ?? $route),
                 ];
             }
+        }
 
-            if ($items === []) {
-                continue;
+        $groups = [];
+        foreach ($grouped as $group) {
+            if ($group['items'] !== []) {
+                $groups[] = [
+                    'key' => $group['key'],
+                    'label' => $group['label'],
+                    'items' => $group['items'],
+                ];
             }
-
-            $groups[] = [
-                'key' => $group['key'],
-                'label' => __('ui.nav.groups.'.$group['key']),
-                'items' => $items,
-            ];
         }
 
         return $groups;
@@ -79,10 +98,6 @@ class NavigationBuilder
             }
 
             $href = route($name);
-
-            if (($action['route'] ?? null) === 'enquiries.create') {
-                $href = route($portal->value.'.enquiries.index', ['new' => 1]);
-            }
 
             $actions[] = [
                 'label' => __($action['label']),

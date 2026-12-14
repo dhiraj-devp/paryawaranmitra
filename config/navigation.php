@@ -16,6 +16,7 @@ return [
                 ['key' => 'enquiries', 'icon' => 'inbox', 'route' => 'enquiries.index', 'active' => 'enquiries.*', 'permission' => 'enquiries.view'],
                 ['key' => 'follow_ups', 'icon' => 'check', 'route' => 'follow-ups.index', 'active' => 'follow-ups.*', 'permission' => 'follow-ups.view'],
                 ['key' => 'clients', 'icon' => 'users', 'route' => 'clients.index', 'active' => 'clients.*', 'permission' => 'clients.view'],
+                ['key' => 'agents', 'icon' => 'user', 'route' => 'agents.index', 'active' => 'agents.*', 'permission' => 'agents.view'],
                 ['key' => 'work_orders', 'icon' => 'clipboard', 'route' => 'work-orders.index', 'active' => 'work-orders.*', 'permission' => 'work-orders.view'],
             ],
         ],
@@ -24,30 +25,18 @@ return [
             'items' => [
                 ['key' => 'services', 'icon' => 'layers', 'route' => 'services.index', 'active' => 'services.*', 'permission' => 'services.view'],
                 ['key' => 'fees', 'icon' => 'banknotes', 'route' => 'fees.index', 'active' => 'fees.*', 'permission' => 'fees.view'],
-                ['key' => 'documents', 'icon' => 'folder', 'route' => null, 'permission' => 'documents.view'],
-                ['key' => 'applications', 'icon' => 'file', 'route' => null, 'permission' => 'applications.view'],
-                ['key' => 'notices', 'icon' => 'megaphone', 'route' => null, 'permission' => 'notices.view'],
+                ['key' => 'documents', 'icon' => 'folder', 'route' => 'documents.index', 'active' => 'documents.*', 'permission' => 'documents.view'],
+                ['key' => 'workflows', 'icon' => 'layers', 'route' => 'workflows.index', 'active' => 'workflows.*', 'permission' => 'workflows.view'],
+                ['key' => 'client_info_templates', 'icon' => 'document', 'route' => 'client-info-templates.index', 'active' => 'client-info-templates.*', 'permission' => 'services.view'],
             ],
         ],
         [
             'key' => 'finance',
             'items' => [
-                ['key' => 'quotations', 'icon' => 'document', 'route' => 'quotations.index', 'active' => 'quotations.*', 'permission' => 'quotations.view'],
-                ['key' => 'invoices', 'icon' => 'receipt', 'route' => null, 'permission' => 'invoices.view'],
-                ['key' => 'payments', 'icon' => 'card', 'route' => null, 'permission' => 'payments.view'],
+                ['key' => 'invoices', 'icon' => 'receipt', 'route' => 'invoices.index', 'active' => 'invoices.*', 'permission' => 'invoices.view'],
+                ['key' => 'payments', 'icon' => 'card', 'route' => 'receipts.index', 'active' => 'receipts.*', 'permission' => 'invoices.view'],
                 ['key' => 'expenses', 'icon' => 'wallet', 'route' => null, 'permission' => 'expenses.view'],
                 ['key' => 'revenue', 'icon' => 'chart', 'route' => null, 'permission' => 'revenue.view'],
-            ],
-        ],
-        [
-            'key' => 'operations',
-            'items' => [
-                ['key' => 'compliance', 'icon' => 'shield', 'route' => null, 'permission' => 'compliance.view'],
-                ['key' => 'authorizations', 'icon' => 'stamp', 'route' => null, 'permission' => 'authorizations.view'],
-                ['key' => 'bank_guarantees', 'icon' => 'landmark', 'route' => null, 'permission' => 'bank-guarantees.view'],
-                ['key' => 'treatment_plants', 'icon' => 'droplet', 'route' => null, 'permission' => 'treatment-plants.view'],
-                ['key' => 'site_visits', 'icon' => 'pin', 'route' => null, 'permission' => 'site-visits.view'],
-                ['key' => 'tasks', 'icon' => 'check', 'route' => null, 'permission' => 'tasks.view'],
             ],
         ],
         [
@@ -60,7 +49,7 @@ return [
         [
             'key' => 'system',
             'items' => [
-                ['key' => 'automation', 'icon' => 'bolt', 'route' => null, 'permission' => 'automation.view'],
+                ['key' => 'tasks', 'icon' => 'check', 'route' => null, 'permission' => 'tasks.view'],
                 ['key' => 'users', 'icon' => 'key', 'route' => 'users.index', 'active' => 'users.*', 'permission' => 'users.view'],
                 ['key' => 'settings', 'icon' => 'settings', 'route' => 'settings.index', 'active' => 'settings.*', 'permission' => 'settings.view'],
             ],
@@ -98,13 +87,6 @@ return [
             'route' => 'fees.create',
             'icon' => 'banknotes',
             'permission' => 'fees.manage',
-            'portals' => ['admin', 'staff'],
-        ],
-        [
-            'label' => 'ui.quotations.create',
-            'route' => 'quotations.create',
-            'icon' => 'file',
-            'permission' => 'quotations.manage',
             'portals' => ['admin', 'staff'],
         ],
     ],

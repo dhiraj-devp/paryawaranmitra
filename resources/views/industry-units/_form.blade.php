@@ -25,6 +25,9 @@
             <div class="sm:col-span-2">
                 <x-ui.textarea id="activity" name="activity" :label="__('ui.units.activity')" :error="$errors->first('activity')">{{ old('activity', $unit->activity) }}</x-ui.textarea>
             </div>
+            <div class="sm:col-span-2">
+                <x-ui.input id="product_name" name="product_name" :label="__('ui.units.product_name')" :value="old('product_name', $unit->product_name)" :error="$errors->first('product_name')" />
+            </div>
         </div>
     </x-ui.card>
 
@@ -49,6 +52,9 @@
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
             <x-ui.input id="site_contact_name" name="site_contact_name" :label="__('ui.units.contact_name')" :value="old('site_contact_name', $unit->site_contact_name)" />
             <x-ui.input id="site_contact_phone" name="site_contact_phone" :label="__('ui.units.contact_phone')" :value="old('site_contact_phone', $unit->site_contact_phone)" :error="$errors->first('site_contact_phone')" />
+            <div class="sm:col-span-2">
+                <x-ui.input id="owner_name" name="owner_name" :label="__('ui.units.owner_name')" :value="old('owner_name', $unit->owner_name)" :error="$errors->first('owner_name')" />
+            </div>
             <div class="sm:col-span-2">
                 <x-ui.textarea id="unit_notes" name="notes" :label="__('ui.clients.notes')" :error="$errors->first('notes')">{{ old('notes', $unit->notes) }}</x-ui.textarea>
             </div>

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use RuntimeException;
 
 class Service extends Model
@@ -46,14 +47,24 @@ class Service extends Model
         });
     }
 
-    public function industries(): HasMany
+    public function requiredDocuments(): HasMany
     {
-        return $this->hasMany(ServiceIndustry::class);
+        return $this->hasMany(ServiceDocument::class)->orderBy('display_order')->orderBy('id');
+    }
+
+    public function workflowAssignment(): HasOne
+    {
+        return $this->hasOne(ServiceWorkflow::class);
     }
 
     public function feeSchedules(): HasMany
     {
-        return $this->hasMany(FeeSchedule::class);
+        return $this->hasMany(FeeSchedule::class)->orderByDesc('effective_from');
+    }
+
+    public function industries(): HasMany
+    {
+        return $this->hasMany(ServiceIndustry::class);
     }
 
     public function creator(): BelongsTo

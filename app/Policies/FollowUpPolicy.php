@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\Enquiry;
 use App\Models\FollowUp;
 use App\Models\User;
+use App\Models\WorkOrder;
 use Illuminate\Database\Eloquent\Model;
 
 class FollowUpPolicy
@@ -53,7 +54,7 @@ class FollowUpPolicy
 
     private function canSeeParent(User $user, ?Model $parent): bool
     {
-        return $parent instanceof Enquiry || $parent instanceof Client
+        return $parent instanceof Enquiry || $parent instanceof Client || $parent instanceof WorkOrder
             ? $user->can('view', $parent)
             : false;
     }

@@ -3,6 +3,7 @@
 namespace App\Actions\Clients;
 
 use App\Enums\RecordStatus;
+use App\Models\Agent;
 use App\Models\Client;
 use App\Models\User;
 use App\Services\Audit\AuditDiff;
@@ -22,7 +23,10 @@ class SaveClient
     /**
      * @param  array<string, mixed>  $attributes
      */
-    public function execute(array $attributes, User $actor, ?Client $client = null, bool $duplicateAcknowledged = false): Client
+    /**
+     * @param  array<string, mixed>|null  $newAgent
+     */
+    public function execute(array $attributes, User $actor, ?Client $client = null, bool $duplicateAcknowledged = false, ?array $newAgent = null): Client
     {
         $matches = $this->duplicates->sameLegalName((string) $attributes['legal_name'], $client?->id);
 
@@ -34,7 +38,25 @@ class SaveClient
             ]);
         }
 
-        return DB::transaction(function () use ($attributes, $actor, $client, $duplicateAcknowledged, $matches) {
+        return DB::transaction(function () use ($attributes, $actor, $client, $duplicateAcknowledged, $matches, $newAgent) {
+            if ($newAgent !== null) {
+                $agent = new Agent;
+                $agent->fill($newAgent);
+                $agent->status = RecordStatus::Active;
+                $agent->created_by = $actor->id;
+                $agent->updated_by = $actor->id;
+                $agent->save();
+                $attributes['agent_id'] = $agent->id;
+
+                $this->audit->log(
+                    action: 'agent.created',
+                    subject: $agent,
+                    newValues: ['name' => $agent->name, 'email' => $agent->email, 'mobile' => $agent->mobile],
+                    actor: $actor,
+                    portal: $actor->portal,
+                );
+            }
+
             $client ??= new Client;
             $before = $client->exists ? $client->auditSnapshot() : null;
 

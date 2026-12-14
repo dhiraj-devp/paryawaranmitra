@@ -58,16 +58,6 @@ return [
             'report' => false,
         ],
 
-        'quotations' => [
-            'driver' => 'local',
-            'root' => storage_path('app/private/quotations'),
-            // Quotation PDFs stay on this disk. A controller streams them after authorization.
-            'serve' => false,
-            'visibility' => 'private',
-            'throw' => true,
-            'report' => false,
-        ],
-
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

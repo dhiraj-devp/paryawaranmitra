@@ -7,6 +7,7 @@ use App\Enums\FollowUpType;
 use App\Models\Client;
 use App\Models\Enquiry;
 use App\Models\FollowUp;
+use App\Models\WorkOrder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -41,7 +42,7 @@ class SaveFollowUpRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'followable_type' => ['required', Rule::in(['enquiry', 'client'])],
+            'followable_type' => ['required', Rule::in(['enquiry', 'client', 'work_order'])],
             'followable_id' => ['required', 'integer'],
             'type' => ['required', Rule::enum(FollowUpType::class)],
             'scheduled_at' => ['required', 'date'],
@@ -75,6 +76,7 @@ class SaveFollowUpRequest extends FormRequest
         return match ($this->input('followable_type')) {
             'enquiry' => Enquiry::query()->find($id),
             'client' => Client::query()->find($id),
+            'work_order' => WorkOrder::query()->find($id),
             default => null,
         };
     }

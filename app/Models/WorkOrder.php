@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use RuntimeException;
 
 class WorkOrder extends Model
@@ -49,9 +50,42 @@ class WorkOrder extends Model
         return $this->belongsTo(Enquiry::class);
     }
 
-    public function quotations(): HasMany
+    public function invoices(): HasMany
     {
-        return $this->hasMany(Quotation::class);
+        return $this->hasMany(Invoice::class)->orderByDesc('invoice_date')->orderByDesc('id');
+    }
+
+    public function checklist(): HasMany
+    {
+        return $this->hasMany(WorkOrderDocument::class)->orderBy('display_order')->orderBy('id');
+    }
+
+    public function stages(): HasMany
+    {
+        return $this->hasMany(WorkOrderStage::class)->orderBy('sequence')->orderBy('id');
+    }
+
+    public function stageHistories(): HasMany
+    {
+        return $this->hasMany(WorkOrderStageHistory::class)->orderBy('id');
+    }
+
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(WorkOrderTask::class)->orderBy('due_at')->orderBy('id');
+    }
+
+    public function followUpRecords(): MorphMany
+    {
+        return $this->morphMany(FollowUp::class, 'followable')->orderBy('scheduled_at')->orderBy('id');
+    }
+
+    public function currentStage(): ?WorkOrderStage
+    {
+        $stages = $this->relationLoaded('stages') ? $this->stages : $this->stages()->get();
+        $active = $stages->first(fn (WorkOrderStage $stage) => $stage->state === \App\Enums\StageState::InProgress);
+
+        return $active ?? $stages->first(fn (WorkOrderStage $stage) => $stage->state === \App\Enums\StageState::Pending);
     }
 
     public function client(): BelongsTo

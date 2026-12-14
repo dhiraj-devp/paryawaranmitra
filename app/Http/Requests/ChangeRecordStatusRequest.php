@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\RecordStatus;
+use App\Models\Agent;
 use App\Models\Client;
 use App\Models\IndustryUnit;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,6 +13,12 @@ class ChangeRecordStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        $agent = $this->route('agent');
+
+        if ($agent instanceof Agent) {
+            return $this->user()?->can('update', $agent) ?? false;
+        }
+
         $unit = $this->route('unit');
 
         if ($unit instanceof IndustryUnit) {

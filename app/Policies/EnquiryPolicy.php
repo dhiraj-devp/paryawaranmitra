@@ -28,6 +28,16 @@ class EnquiryPolicy
         return $user->hasPermission('enquiries.manage');
     }
 
+    public function manageAgent(User $user, Enquiry $enquiry): bool
+    {
+        return $user->hasPermission('enquiries.manage');
+    }
+
+    public function export(User $user): bool
+    {
+        return $user->hasPermission('enquiries.view') && $user->hasPermission('enquiries.export');
+    }
+
     public function convert(User $user, Enquiry $enquiry): bool
     {
         return $enquiry->status !== EnquiryStatus::Converted

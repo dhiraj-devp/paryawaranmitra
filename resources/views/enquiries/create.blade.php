@@ -3,8 +3,9 @@
 @section('title', __('ui.enquiries.create'))
 
 @section('content')
+    <p class="mb-4 text-sm">
+        <a href="{{ route(auth()->user()->portal->value.'.enquiries.index') }}" class="text-forest-800 hover:underline">{{ __('ui.enquiries.back') }}</a>
+    </p>
     <x-ui.page-header :title="__('ui.enquiries.create')" :description="__('ui.enquiries.intro')" />
-    <x-ui.card class="p-5">
-        @include('enquiries._form')
-    </x-ui.card>
+    @include('enquiries._form')
 @endsection

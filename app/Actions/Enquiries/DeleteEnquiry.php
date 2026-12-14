@@ -27,6 +27,10 @@ class DeleteEnquiry
                 portal: $actor->portal,
             );
 
+            if ($enquiry->clientInfoDocument()->where('has_manual_edits', false)->exists() && ! $enquiry->clientInfoPdfVersions()->exists()) {
+                $enquiry->clientInfoDocument()->delete();
+            }
+
             $enquiry->delete();
         });
     }

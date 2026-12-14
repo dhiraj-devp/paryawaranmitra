@@ -27,6 +27,11 @@ class AssignStaffRequest extends FormRequest
         if ($this->exists('assigned_to') && $this->input('assigned_to') === '') {
             $this->merge(['assigned_to' => null]);
         }
+
+        if ($this->exists('reason')) {
+            $reason = trim((string) $this->input('reason', ''));
+            $this->merge(['reason' => $reason === '' ? null : $reason]);
+        }
     }
 
     /**
@@ -36,6 +41,7 @@ class AssignStaffRequest extends FormRequest
     {
         return [
             'assigned_to' => ['nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
+            'reason' => ['nullable', 'string', 'max:1000'],
             'confirm_assignment' => ['accepted'],
         ];
     }
@@ -47,6 +53,7 @@ class AssignStaffRequest extends FormRequest
     {
         return [
             'assigned_to' => __('ui.enquiries.assignee'),
+            'reason' => __('ui.enquiries.change_reason'),
             'confirm_assignment' => __('ui.enquiries.confirm_assignment'),
         ];
     }

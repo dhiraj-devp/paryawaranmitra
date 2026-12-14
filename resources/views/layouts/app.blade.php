@@ -32,15 +32,22 @@
         <div class="flex min-h-0 min-w-0 flex-1 flex-col">
             <x-nav.header />
             <main id="content" class="w-full min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
-                @if (session('status'))
-                    <div x-data="{ show: true }" x-show="show" x-cloak x-transition x-init="setTimeout(() => show = false, 4200)" class="fixed right-4 top-20 z-[60] flex max-w-sm items-start gap-3 rounded-lg bg-forest-800 px-4 py-3 text-sm text-white shadow-lg" role="status">
-                        <x-ui.icon name="check" class="mt-0.5 h-4 w-4 shrink-0 text-forest-100" />
-                        <p class="min-w-0 flex-1">{{ session('status') }}</p>
-                        <button type="button" class="text-white/80 hover:text-white" x-on:click="show = false" aria-label="{{ __('ui.a11y.close') }}">
-                            <x-ui.icon name="x" class="h-4 w-4" />
-                        </button>
-                    </div>
-                @endif
+                <div
+                    x-data="{ show: @js((bool) session('status')), message: @js(session('status') ?? '') }"
+                    x-on:notify.window="message = $event.detail?.message || $event.detail; show = true; setTimeout(() => show = false, 4200)"
+                    x-show="show"
+                    x-cloak
+                    x-transition
+                    x-init="if (show) setTimeout(() => show = false, 4200)"
+                    class="fixed right-4 top-20 z-[60] flex max-w-sm items-start gap-3 rounded-lg bg-forest-800 px-4 py-3 text-sm text-white shadow-lg"
+                    role="status"
+                >
+                    <x-ui.icon name="check" class="mt-0.5 h-4 w-4 shrink-0 text-forest-100" />
+                    <p class="min-w-0 flex-1" x-text="message"></p>
+                    <button type="button" class="text-white/80 hover:text-white" x-on:click="show = false" aria-label="{{ __('ui.a11y.close') }}">
+                        <x-ui.icon name="x" class="h-4 w-4" />
+                    </button>
+                </div>
                 @hasSection('content')
                     @yield('content')
                 @else

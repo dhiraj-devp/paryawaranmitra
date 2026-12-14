@@ -7,6 +7,7 @@
 <div
     x-data="{ open: @js((bool) $open) }"
     x-on:open-panel.window="if ($event.detail === @js($name)) open = true"
+    x-on:close-panel.window="if ($event.detail === @js($name) || !$event.detail || (typeof $event.detail === 'object' && Object.keys($event.detail).length === 0) || $event.detail === 'all') open = false"
     x-on:keydown.escape.window="open = false"
     x-effect="document.documentElement.classList.toggle('overflow-hidden', open)"
 >

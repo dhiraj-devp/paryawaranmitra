@@ -4,6 +4,8 @@ namespace App\Actions\Catalog;
 
 use App\Enums\RecordStatus;
 use App\Models\Service;
+use App\Models\ServiceDocument;
+use App\Models\ServiceWorkflow;
 use App\Models\User;
 use App\Services\Audit\AuditDiff;
 use App\Services\Audit\AuditLogger;
@@ -18,12 +20,13 @@ class SaveService
     /**
      * @param  array<string, mixed>  $attributes
      * @param  list<string>  $industries
+     * @param  list<array{master_document_id: int, is_required: bool, instructions: ?string}>|null  $documents
      */
-    public function execute(array $attributes, array $industries, User $actor, ?Service $service = null): Service
+    public function execute(array $attributes, array $industries, User $actor, ?Service $service = null, ?array $documents = null, bool $syncWorkflow = false, ?int $workflowId = null): Service
     {
         $industries = collect($industries)->unique()->sort()->values()->all();
 
-        return DB::transaction(function () use ($attributes, $industries, $actor, $service) {
+        return DB::transaction(function () use ($attributes, $industries, $actor, $service, $documents, $syncWorkflow, $workflowId) {
             $service ??= new Service;
             $before = $service->exists ? $service->auditSnapshot() : null;
             $previousIndustries = $service->exists
@@ -34,7 +37,7 @@ class SaveService
             $fieldsChanged = $service->isDirty();
             $eligibilityChanged = $previousIndustries !== $industries;
 
-            if ($service->exists && ! $fieldsChanged && ! $eligibilityChanged) {
+            if ($service->exists && ! $fieldsChanged && ! $eligibilityChanged && $documents === null && ! $syncWorkflow) {
                 return $service;
             }
 
@@ -83,6 +86,52 @@ class SaveService
                     subject: $service,
                     oldValues: ['industries' => $previousIndustries],
                     newValues: ['industries' => $industries],
+                    actor: $actor,
+                    portal: $actor->portal,
+                );
+            }
+
+            if ($documents !== null) {
+                $previousDocuments = $service->requiredDocuments()->orderBy('display_order')->get(['master_document_id', 'is_required'])->toArray();
+                $service->requiredDocuments()->delete();
+
+                foreach (array_values($documents) as $index => $row) {
+                    $link = new ServiceDocument;
+                    $link->service_id = $service->id;
+                    $link->master_document_id = (int) $row['master_document_id'];
+                    $link->is_required = (bool) $row['is_required'];
+                    $link->display_order = $index + 1;
+                    $link->instructions = $row['instructions'] ?? null;
+                    $link->save();
+                }
+
+                $this->audit->log(
+                    action: 'service.documents_changed',
+                    subject: $service,
+                    oldValues: ['documents' => $previousDocuments],
+                    newValues: ['documents' => $documents],
+                    actor: $actor,
+                    portal: $actor->portal,
+                );
+            }
+
+            if ($syncWorkflow) {
+                $previousWorkflow = $service->workflowAssignment?->workflow_template_id;
+
+                if ($workflowId) {
+                    $assignment = $service->workflowAssignment ?? new ServiceWorkflow;
+                    $assignment->service_id = $service->id;
+                    $assignment->workflow_template_id = $workflowId;
+                    $assignment->save();
+                } else {
+                    $service->workflowAssignment()?->delete();
+                }
+
+                $this->audit->log(
+                    action: 'service.workflow_changed',
+                    subject: $service,
+                    oldValues: ['workflow_template_id' => $previousWorkflow],
+                    newValues: ['workflow_template_id' => $workflowId],
                     actor: $actor,
                     portal: $actor->portal,
                 );

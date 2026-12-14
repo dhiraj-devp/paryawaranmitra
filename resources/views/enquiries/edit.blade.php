@@ -3,8 +3,9 @@
 @section('title', __('ui.enquiries.edit'))
 
 @section('content')
-    <x-ui.page-header :title="$enquiry->number" :description="__('ui.enquiries.edit')" />
-    <x-ui.card class="p-5">
-        @include('enquiries._form')
-    </x-ui.card>
+    <p class="mb-4 text-sm">
+        <a href="{{ route(auth()->user()->portal->value.'.enquiries.show', $enquiry) }}" class="text-forest-800 hover:underline">{{ $enquiry->displayIdentifier() }}</a>
+    </p>
+    <x-ui.page-header :title="$enquiry->displayIdentifier()" :description="__('ui.enquiries.edit')" />
+    @include('enquiries._form')
 @endsection

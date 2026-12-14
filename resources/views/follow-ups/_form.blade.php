@@ -1,24 +1,93 @@
 @php
     $portal = auth()->user()->portal->value;
     $editing = $followUp?->exists ?? false;
-    $parentType = $parent instanceof \App\Models\Enquiry ? 'enquiry' : 'client';
-    $prefix = $editing ? 'follow-up-'.$followUp->id : 'follow-up-new-'.$parentType.'-'.$parent->getKey();
+    $targetParent = $editing ? ($followUp->followable ?? $parent) : $parent;
+    $parentType = match(true) {
+        $targetParent instanceof \App\Models\Enquiry => 'enquiry',
+        $targetParent instanceof \App\Models\WorkOrder => 'work_order',
+        default => 'client',
+    };
+    $panelName = $panelName ?? ($editing ? 'follow-up-edit-'.$followUp->id : 'follow-up-create-'.$parentType.'-'.$targetParent->getKey());
+    $prefix = $panelName;
     $scheduled = old('scheduled_at', $followUp?->scheduled_at?->timezone(config('app.timezone'))->format('Y-m-d\TH:i'));
     $reminder = old('reminder_at', $followUp?->reminder_at?->timezone(config('app.timezone'))->format('Y-m-d\TH:i'));
-    $assigned = old('follow_up_assigned_to', $followUp?->assigned_to ?? ($parent instanceof \App\Models\Enquiry ? $parent->assigned_to : null));
+    $assigned = old('follow_up_assigned_to', $followUp?->assigned_to ?? (
+        $targetParent instanceof \App\Models\Enquiry || $targetParent instanceof \App\Models\WorkOrder
+            ? $targetParent->assigned_to
+            : null
+    ));
     $status = old('follow_up_status', $followUp?->status?->value ?? \App\Enums\FollowUpStatus::Pending->value);
     $action = $editing
         ? route($portal.'.follow-ups.update', $followUp)
         : route($portal.'.follow-ups.store');
 @endphp
 
-<form method="post" action="{{ $action }}" class="grid gap-3">
+<form
+    method="post"
+    action="{{ $action }}"
+    class="grid gap-3"
+    x-data="{ submitting: false }"
+    @submit.prevent="
+        if (!navigator.onLine) {
+            $dispatch('notify', { message: 'No internet connection. Please check your network and try again.' });
+            return;
+        }
+        if (submitting) return;
+        submitting = true;
+        fetch($el.action, {
+            method: 'POST',
+            body: new FormData($el),
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.text();
+        })
+        .then(html => {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const newCard = doc.getElementById('follow-ups-card');
+            const currentCard = document.getElementById('follow-ups-card');
+            if (newCard && currentCard) {
+                currentCard.replaceWith(newCard);
+                if (window.Alpine) { window.Alpine.initTree(newCard); }
+            }
+            const newEditPanels = doc.getElementById('follow-up-edit-panels');
+            const currentEditPanels = document.getElementById('follow-up-edit-panels');
+            if (newEditPanels && currentEditPanels) {
+                currentEditPanels.replaceWith(newEditPanels);
+                if (window.Alpine) { window.Alpine.initTree(newEditPanels); }
+            }
+            const newTimeline = doc.getElementById('timeline-card');
+            const currentTimeline = document.getElementById('timeline-card');
+            if (newTimeline && currentTimeline) {
+                currentTimeline.replaceWith(newTimeline);
+                if (window.Alpine) { window.Alpine.initTree(newTimeline); }
+            }
+            $dispatch('close-panel', '{{ $panelName }}');
+            window.dispatchEvent(new CustomEvent('close-panel', { detail: '{{ $panelName }}' }));
+            window.dispatchEvent(new CustomEvent('close-panel', { detail: null }));
+            @if (! $editing)
+                $el.reset();
+            @endif
+            $dispatch('notify', { message: '{{ __('ui.follow_ups.saved') }}' });
+        })
+        .catch(err => {
+            console.error('Follow-up save failed:', err);
+            let userMessage = err.message || 'Failed to save follow-up.';
+            if (err instanceof TypeError) {
+                userMessage = 'No internet connection. Please check your network and try again.';
+            }
+            $dispatch('notify', { message: userMessage });
+        })
+        .finally(() => { submitting = false; });
+    "
+>
     @csrf
     @if ($editing)
         @method('PUT')
     @endif
     <input type="hidden" name="followable_type" value="{{ $parentType }}">
-    <input type="hidden" name="followable_id" value="{{ $parent->getKey() }}">
+    <input type="hidden" name="followable_id" value="{{ $targetParent->getKey() }}">
     <input type="hidden" name="return_to" value="{{ $returnTo }}">
     @if ($editing)
         <input type="hidden" name="follow_up_id" value="{{ $followUp->id }}">
@@ -43,6 +112,9 @@
         @endforeach
     </x-ui.select>
     <div>
-        <x-ui.button>{{ $editing ? __('ui.follow_ups.edit') : __('ui.follow_ups.create') }}</x-ui.button>
+        <x-ui.button ::disabled="submitting">
+            <span x-show="!submitting">{{ $editing ? __('ui.follow_ups.edit') : __('ui.follow_ups.create') }}</span>
+            <span x-show="submitting" x-cloak>Saving...</span>
+        </x-ui.button>
     </div>
 </form>

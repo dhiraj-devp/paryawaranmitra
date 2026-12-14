@@ -3,6 +3,7 @@
 namespace App\Services\Enquiries;
 
 use App\Enums\RecordStatus;
+use App\Models\Agent;
 use App\Models\Client;
 use App\Models\IndustryUnit;
 use App\Models\Service;
@@ -53,6 +54,7 @@ class EnquiryOptions
     public function services(?int $includeId = null): Collection
     {
         return Service::query()
+            ->with('industries')
             ->where(function ($query) use ($includeId) {
                 $query->where('status', RecordStatus::Active);
 
@@ -72,6 +74,23 @@ class EnquiryOptions
         return User::query()
             ->where(function ($query) use ($includeId) {
                 $query->where('is_active', true);
+
+                if ($includeId !== null) {
+                    $query->orWhere('id', $includeId);
+                }
+            })
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * @return Collection<int, Agent>
+     */
+    public function agents(?int $includeId = null): Collection
+    {
+        return Agent::query()
+            ->where(function ($query) use ($includeId) {
+                $query->where('status', RecordStatus::Active);
 
                 if ($includeId !== null) {
                     $query->orWhere('id', $includeId);

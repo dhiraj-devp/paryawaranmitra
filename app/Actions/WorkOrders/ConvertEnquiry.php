@@ -2,6 +2,7 @@
 
 namespace App\Actions\WorkOrders;
 
+use App\Actions\Filing\InitializeWorkOrderFiling;
 use App\Enums\EnquiryStatus;
 use App\Enums\RecordStatus;
 use App\Enums\WorkOrderStatus;
@@ -25,6 +26,7 @@ class ConvertEnquiry
         private AuditLogger $audit,
         private DocumentNumber $numbers,
         private ServiceEligibility $eligibility,
+        private InitializeWorkOrderFiling $filing,
     ) {}
 
     /**
@@ -103,6 +105,8 @@ class ConvertEnquiry
                     actor: $actor,
                     portal: $actor->portal,
                 );
+
+                $this->filing->execute($workOrder, $actor);
 
                 $this->audit->log(
                     action: 'enquiry.converted',

@@ -32,6 +32,7 @@
             <option value="">{{ __('ui.follow_ups.all_records') }}</option>
             <option value="enquiry" @selected($related === 'enquiry')>{{ __('ui.follow_ups.related_enquiry') }}</option>
             <option value="client" @selected($related === 'client')>{{ __('ui.follow_ups.related_client') }}</option>
+            <option value="work_order" @selected($related === 'work_order')>{{ __('ui.work_orders.title') }}</option>
         </x-ui.select>
         <x-ui.button variant="secondary">{{ __('ui.enquiries.filter') }}</x-ui.button>
     </form>
@@ -58,12 +59,17 @@
                         <tbody class="divide-y divide-line">
                             @foreach ($followUps as $followUp)
                                 @php
-                                    $parentUrl = $followUp->followable instanceof \App\Models\Enquiry
-                                        ? route($portal.'.enquiries.show', $followUp->followable)
-                                        : ($followUp->followable instanceof \App\Models\Client ? route($portal.'.clients.show', $followUp->followable) : null);
-                                    $subject = $followUp->followable instanceof \App\Models\Enquiry
-                                        ? $followUp->followable->contact_name
-                                        : ($followUp->followable?->legal_name ?? '—');
+                                    $parentUrl = match (true) {
+                                        $followUp->followable instanceof \App\Models\Enquiry => route($portal.'.enquiries.show', $followUp->followable),
+                                        $followUp->followable instanceof \App\Models\Client => route($portal.'.clients.show', $followUp->followable),
+                                        $followUp->followable instanceof \App\Models\WorkOrder => route($portal.'.work-orders.show', $followUp->followable),
+                                        default => null,
+                                    };
+                                    $subject = match (true) {
+                                        $followUp->followable instanceof \App\Models\Enquiry => $followUp->followable->contact_name,
+                                        $followUp->followable instanceof \App\Models\WorkOrder => $followUp->followable->number,
+                                        default => $followUp->followable?->legal_name ?? '—',
+                                    };
                                 @endphp
                                 <tr class="hover:bg-forest-50">
                                     <td class="px-3 py-2.5" x-show="picking" x-cloak>
@@ -141,7 +147,7 @@
         @can('update', $followUp)
             @if ($followUp->followable)
                 <x-ui.panel name="follow-up-edit-{{ $followUp->id }}" :title="__('ui.follow_ups.edit')" variant="drawer" :open="(string) old('follow_up_id') === (string) $followUp->id">
-                    @include('follow-ups._form', ['followUp' => $followUp, 'parent' => $followUp->followable, 'returnTo' => 'index', 'staff' => $staff])
+                    @include('follow-ups._form', ['followUp' => $followUp, 'parent' => $followUp->followable, 'returnTo' => 'index', 'staff' => $staff, 'panelName' => 'follow-up-edit-'.$followUp->id])
                 </x-ui.panel>
             @endif
         @endcan

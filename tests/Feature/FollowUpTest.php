@@ -274,6 +274,25 @@ class FollowUpTest extends TestCase
         $this->assertModelExists($legacy);
     }
 
+    public function test_follow_up_can_be_recorded_for_work_order_and_redirects_to_work_order(): void
+    {
+        $executive = $this->makeUser('office-executive');
+        $workOrder = \App\Models\WorkOrder::factory()->create();
+
+        $this->actingAs($executive, 'staff')
+            ->post(route('staff.follow-ups.store'), $this->payload($workOrder, [
+                'scheduled_at' => '2026-11-25T14:00',
+                'follow_up_status' => 'pending',
+                'notes' => 'Follow up with client regarding MPCB inspection date for this work order.',
+            ]))
+            ->assertRedirect(route('staff.work-orders.show', $workOrder));
+
+        $followUp = FollowUp::query()->where('notes', 'Follow up with client regarding MPCB inspection date for this work order.')->firstOrFail();
+        $this->assertSame(\App\Models\WorkOrder::class, $followUp->followable_type);
+        $this->assertSame($workOrder->id, $followUp->followable_id);
+        $this->assertSame(FollowUpStatus::Pending, $followUp->status);
+    }
+
     /**
      * @param  list<string>  $slugs
      */
@@ -314,10 +333,14 @@ class FollowUpTest extends TestCase
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
      */
-    private function payload(Enquiry|Client $parent, array $overrides = []): array
+    private function payload(Enquiry|Client|\App\Models\WorkOrder $parent, array $overrides = []): array
     {
         return array_merge([
-            'followable_type' => $parent instanceof Enquiry ? 'enquiry' : 'client',
+            'followable_type' => match (true) {
+                $parent instanceof Enquiry => 'enquiry',
+                $parent instanceof \App\Models\WorkOrder => 'work_order',
+                default => 'client',
+            },
             'followable_id' => $parent->id,
             'type' => 'call',
             'scheduled_at' => '2026-11-21T10:00',

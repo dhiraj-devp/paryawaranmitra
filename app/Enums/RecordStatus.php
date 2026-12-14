@@ -11,4 +11,12 @@ enum RecordStatus: string
     {
         return __('ui.status.'.$this->value);
     }
+
+    public function tone(): string
+    {
+        return match ($this) {
+            self::Active => 'success',
+            self::Inactive => 'neutral',
+        };
+    }
 }

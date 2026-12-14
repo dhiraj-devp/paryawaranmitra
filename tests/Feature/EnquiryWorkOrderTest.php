@@ -53,7 +53,8 @@ class EnquiryWorkOrderTest extends TestCase
         $prospect = Enquiry::query()->where('contact_name', 'Ravi Patil')->first();
         $this->assertNotNull($prospect);
         $this->assertNull($prospect->client_id);
-        $this->assertSame('ENQ-2026-0001', $prospect->number);
+        $this->assertSame('FILE-2026-0001', $prospect->number);
+        $this->assertSame('FILE-2026-0001', $prospect->file_code);
         $this->assertSame(EnquiryStatus::New, $prospect->status);
         $this->assertSame($manager->id, $prospect->created_by);
         $this->assertDatabaseHas('audit_logs', [
@@ -85,7 +86,8 @@ class EnquiryWorkOrderTest extends TestCase
         $this->actingAs($manager, 'staff')
             ->get(route('staff.enquiries.index', ['q' => 'Ravi']))
             ->assertOk()
-            ->assertSee('ENQ-2026-0001')
+            ->assertSee('FILE-2026-0001')
+            ->assertDontSee('ENQ-2026-0001')
             ->assertSee('Ravi Patil');
     }
 
@@ -152,10 +154,10 @@ class EnquiryWorkOrderTest extends TestCase
             'contact_name' => 'Second caller',
         ]))->assertRedirect();
 
-        $numbers = Enquiry::query()->orderBy('id')->pluck('number')->all();
-        $this->assertSame(['ENQ-2026-0001', 'ENQ-2026-0002'], $numbers);
+        $numbers = Enquiry::query()->orderBy('id')->pluck('file_code')->all();
+        $this->assertSame(['FILE-2026-0001', 'FILE-2026-0002'], $numbers);
 
-        $enquiry = Enquiry::query()->where('number', 'ENQ-2026-0001')->firstOrFail();
+        $enquiry = Enquiry::query()->where('file_code', 'FILE-2026-0001')->firstOrFail();
 
         $this->actingAs($manager, 'staff')
             ->post(route('staff.enquiries.follow-ups.store', $enquiry), [
@@ -441,6 +443,45 @@ class EnquiryWorkOrderTest extends TestCase
 
         $this->assertModelMissing($free);
         $this->assertModelExists($linked);
+    }
+
+    public function test_convert_drawer_surfaces_locked_service_eligibility_errors_and_database_drops_quotations(): void
+    {
+        $manager = $this->makeUser('office-manager');
+        $client = Client::factory()->create();
+        $unit = IndustryUnit::factory()->for($client)->create(['industry_category' => 'pharmaceutical']);
+
+        // Service without pharmaceutical eligibility
+        $ineligibleService = Service::factory()->create(['code' => 'CTE-NO-IND', 'name' => 'Consent to Establish']);
+        $ineligibleService->industries()->create(['industry_category' => 'chemical']);
+
+        $this->actingAs($manager, 'staff')
+            ->post(route('staff.enquiries.store'), $this->enquiryPayload([
+                'client_id' => $client->id,
+                'service_id' => $ineligibleService->id,
+            ]))
+            ->assertRedirect();
+
+        $enquiry = Enquiry::query()->firstOrFail();
+
+        $response = $this->actingAs($manager, 'staff')
+            ->followingRedirects()
+            ->from(route('staff.enquiries.show', $enquiry))
+            ->post(route('staff.enquiries.convert', $enquiry), $this->conversionPayload($client->id, $unit->id, $ineligibleService->id, [
+                '_form' => 'convert_enquiry',
+            ]));
+
+        $response->assertOk()
+            ->assertSee(__('ui.enquiries.service_ineligible'))
+            ->assertSee('Edit enquiry service')
+            ->assertSee('Configure eligible industries for CTE-NO-IND');
+
+        // Verify quotation tables & routes no longer exist
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('quotations'));
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('quotation_revisions'));
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('quotation_lines'));
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('invoices', 'quotation_id'));
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('staff.quotations.index'));
     }
 
     public function test_the_enquiry_directory_is_available_in_marathi(): void

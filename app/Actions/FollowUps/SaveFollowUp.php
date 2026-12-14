@@ -4,9 +4,11 @@ namespace App\Actions\FollowUps;
 
 use App\Enums\FollowUpStatus;
 use App\Enums\FollowUpType;
+use App\Models\Enquiry;
 use App\Models\FollowUp;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Enquiries\EnquiryFollowUpRecipients;
 use App\Services\FollowUps\SyncEnquiryFollowUpDate;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -17,6 +19,7 @@ class SaveFollowUp
     public function __construct(
         private AuditLogger $audit,
         private SyncEnquiryFollowUpDate $schedule,
+        private EnquiryFollowUpRecipients $recipients,
     ) {}
 
     /**
@@ -55,16 +58,23 @@ class SaveFollowUp
             $followUp->updated_by = $actor->id;
             $followUp->save();
 
+            $auditValues = [
+                'follow_up_id' => $followUp->id,
+                'type' => $followUp->type->value,
+                'scheduled_at' => $followUp->scheduled_at?->toIso8601String(),
+                'status' => $followUp->status->value,
+                'assigned_to' => $followUp->assigned_to,
+            ];
+
+            if ($parent instanceof Enquiry) {
+                $parent->loadMissing(['agent', 'client']);
+                $auditValues['recipients'] = $this->recipients->selectedRoles($parent);
+            }
+
             $this->audit->log(
                 action: $creating ? 'follow_up.created' : 'follow_up.updated',
                 subject: $parent,
-                newValues: [
-                    'follow_up_id' => $followUp->id,
-                    'type' => $followUp->type->value,
-                    'scheduled_at' => $followUp->scheduled_at?->toIso8601String(),
-                    'status' => $followUp->status->value,
-                    'assigned_to' => $followUp->assigned_to,
-                ],
+                newValues: $auditValues,
                 actor: $actor,
                 portal: $actor->portal,
             );

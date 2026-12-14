@@ -36,6 +36,7 @@ class Client extends Model
         'state',
         'pincode',
         'notes',
+        'agent_id',
     ];
 
     /**
@@ -60,6 +61,11 @@ class Client extends Model
                 throw new RuntimeException('Clients are not deleted. Deactivate the client instead.');
             }
         });
+    }
+
+    public function agent(): BelongsTo
+    {
+        return $this->belongsTo(Agent::class);
     }
 
     public function industryUnits(): HasMany
@@ -128,6 +134,7 @@ class Client extends Model
             'state' => $this->state,
             'pincode' => $this->pincode,
             'notes' => $this->notes,
+            'agent_id' => $this->agent_id,
         ];
     }
 }

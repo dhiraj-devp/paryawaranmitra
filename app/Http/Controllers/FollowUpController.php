@@ -12,6 +12,7 @@ use App\Http\Requests\SaveFollowUpRequest;
 use App\Models\Client;
 use App\Models\Enquiry;
 use App\Models\FollowUp;
+use App\Models\WorkOrder;
 use App\Models\User;
 use App\Services\Enquiries\EnquiryOptions;
 use App\Support\LikeTerm;
@@ -47,6 +48,7 @@ class FollowUpController extends Controller
             ->when($assignee !== '', fn (Builder $query) => $query->where('assigned_to', (int) $assignee))
             ->when($related === 'enquiry', fn (Builder $query) => $query->where('followable_type', (new Enquiry)->getMorphClass()))
             ->when($related === 'client', fn (Builder $query) => $query->where('followable_type', (new Client)->getMorphClass()))
+            ->when($related === 'work_order', fn (Builder $query) => $query->where('followable_type', (new WorkOrder)->getMorphClass()))
             ->orderByRaw("case when status = 'pending' then 0 else 1 end")
             ->orderBy('scheduled_at')
             ->paginate(20)
@@ -170,6 +172,10 @@ class FollowUpController extends Controller
             return $this->portalRoute('clients.show', $parent);
         }
 
+        if ($parent instanceof WorkOrder) {
+            return $this->portalRoute('work-orders.show', $parent);
+        }
+
         return $this->portalRoute('follow-ups.index');
     }
 
@@ -184,6 +190,11 @@ class FollowUpController extends Controller
 
         if ($user->can('viewAny', Client::class)) {
             $query->orWhere('followable_type', (new Client)->getMorphClass());
+            $allowed = true;
+        }
+
+        if ($user->can('viewAny', WorkOrder::class)) {
+            $query->orWhere('followable_type', (new WorkOrder)->getMorphClass());
             $allowed = true;
         }
 

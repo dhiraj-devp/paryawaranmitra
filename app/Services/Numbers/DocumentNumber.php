@@ -12,8 +12,10 @@ class DocumentNumber
     {
         $prefix = match ($series) {
             'enquiry' => 'ENQ',
+            'file' => 'FILE',
             'work_order' => 'WO',
-            'quotation' => 'QT',
+            'invoice' => 'INV',
+            'receipt' => 'REC',
             default => throw new InvalidArgumentException('Unknown number series.'),
         };
 

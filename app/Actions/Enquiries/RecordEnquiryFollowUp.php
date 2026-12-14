@@ -9,6 +9,7 @@ use App\Models\EnquiryFollowUp;
 use App\Models\FollowUp;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Enquiries\EnquiryFollowUpRecipients;
 use App\Services\FollowUps\SyncEnquiryFollowUpDate;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +18,7 @@ class RecordEnquiryFollowUp
     public function __construct(
         private AuditLogger $audit,
         private SyncEnquiryFollowUpDate $schedule,
+        private EnquiryFollowUpRecipients $recipients,
     ) {}
 
     /**
@@ -38,6 +40,8 @@ class RecordEnquiryFollowUp
                 $enquiry->save();
             }
 
+            $enquiry->loadMissing(['agent', 'client']);
+
             $this->audit->log(
                 action: 'enquiry.follow_up_created',
                 subject: $enquiry,
@@ -47,6 +51,7 @@ class RecordEnquiryFollowUp
                     'method' => $followUp->method?->value,
                     'outcome' => $followUp->outcome,
                     'next_follow_up_on' => $followUp->next_follow_up_on?->toDateString(),
+                    'recipients' => $this->recipients->selectedRoles($enquiry),
                 ],
                 actor: $actor,
                 portal: $actor->portal,

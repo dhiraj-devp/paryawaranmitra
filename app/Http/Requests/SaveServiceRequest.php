@@ -52,6 +52,13 @@ class SaveServiceRequest extends FormRequest
             'internal_notes' => ['nullable', 'string', 'max:2000'],
             'industries' => ['array'],
             'industries.*' => ['string', Rule::in(config('industries.categories', []))],
+            'sync_documents' => ['sometimes', 'boolean'],
+            'sync_workflow' => ['sometimes', 'boolean'],
+            'workflow_template_id' => ['nullable', 'integer', Rule::exists('workflow_templates', 'id')],
+            'document_rows' => ['nullable', 'array'],
+            'document_rows.*.master_document_id' => ['nullable', 'integer', Rule::exists('master_documents', 'id')],
+            'document_rows.*.is_required' => ['nullable', 'boolean'],
+            'document_rows.*.instructions' => ['nullable', 'string', 'max:500'],
         ];
     }
 
@@ -60,7 +67,7 @@ class SaveServiceRequest extends FormRequest
      */
     public function serviceAttributes(): array
     {
-        return $this->safe()->except(['industries']);
+        return $this->safe()->except(['industries', 'sync_documents', 'sync_workflow', 'workflow_template_id', 'document_rows']);
     }
 
     /**
@@ -69,6 +76,26 @@ class SaveServiceRequest extends FormRequest
     public function industries(): array
     {
         return array_values($this->validated('industries') ?? []);
+    }
+
+    /**
+     * @return list<array{master_document_id: int, is_required: bool, instructions: ?string}>|null
+     */
+    public function documentRows(): ?array
+    {
+        if (! $this->boolean('sync_documents')) {
+            return null;
+        }
+
+        return collect($this->input('document_rows', []))
+            ->filter(fn ($row) => is_array($row) && filled($row['master_document_id'] ?? null))
+            ->map(fn (array $row) => [
+                'master_document_id' => (int) $row['master_document_id'],
+                'is_required' => filter_var($row['is_required'] ?? false, FILTER_VALIDATE_BOOL),
+                'instructions' => filled($row['instructions'] ?? null) ? $row['instructions'] : null,
+            ])
+            ->values()
+            ->all();
     }
 
     private function blankToNull(string $key): ?string

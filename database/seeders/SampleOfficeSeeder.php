@@ -9,8 +9,6 @@ use App\Enums\EnquiryStatus;
 use App\Enums\FollowUpStatus;
 use App\Enums\FollowUpType;
 use App\Enums\Portal;
-use App\Enums\QuotationLineType;
-use App\Enums\QuotationStatus;
 use App\Enums\RecordStatus;
 use App\Enums\WorkOrderStatus;
 use App\Models\Client;
@@ -18,9 +16,6 @@ use App\Models\Enquiry;
 use App\Models\FeeSchedule;
 use App\Models\FollowUp;
 use App\Models\IndustryUnit;
-use App\Models\Quotation;
-use App\Models\QuotationLine;
-use App\Models\QuotationRevision;
 use App\Models\Role;
 use App\Models\Service;
 use App\Models\User;
@@ -167,8 +162,6 @@ class SampleOfficeSeeder extends Seeder
                 'target_completion_date' => '2026-12-20',
             ]);
 
-            $this->quotation($numbers, $year, $actor, $workOrder, $services['cte'], $services['cte']->feeSchedules()->first(), QuotationStatus::Sent);
-
             $second = $this->enquiry($numbers, $year, $actor, $staff['manager'] ?? null, [
                 'client_id' => $clients['sahyadri']->id,
                 'industry_unit_id' => $units['sahyadri-lab']->id,
@@ -188,11 +181,9 @@ class SampleOfficeSeeder extends Seeder
                 'start_date' => '2026-11-17',
                 'target_completion_date' => '2026-12-05',
             ]);
-
-            $this->quotation($numbers, $year, $actor, $auditOrder, $services['audit'], $services['audit']->feeSchedules()->first(), QuotationStatus::Draft);
         });
 
-        $this->command?->info('Sample clients, services, enquiries, work orders, follow-ups and quotations are ready.');
+        $this->command?->info('Sample clients, services, enquiries, work orders and follow-ups are ready.');
     }
 
     /**
@@ -419,63 +410,5 @@ class SampleOfficeSeeder extends Seeder
         ]))->save();
 
         return $order;
-    }
-
-    private function quotation(DocumentNumber $numbers, int $year, ?User $actor, WorkOrder $order, Service $service, ?FeeSchedule $fee, QuotationStatus $status): void
-    {
-        $government = $fee?->government_fee ?? '0.00';
-        $consultancy = $fee?->consultancy_fee ?? '0.00';
-        $grand = number_format((float) $government + (float) $consultancy, 2, '.', '');
-
-        $quotation = new Quotation;
-        $quotation->forceFill([
-            'quotation_number' => $numbers->allocate('quotation', $year),
-            'work_order_id' => $order->id,
-            'status' => $status,
-            'created_by' => $actor?->id,
-            'updated_by' => $actor?->id,
-        ])->save();
-
-        $revision = new QuotationRevision;
-        $revision->forceFill([
-            'quotation_id' => $quotation->id,
-            'revision_number' => 1,
-            'issue_date' => '2026-11-18',
-            'valid_until' => '2026-12-18',
-            'government_total' => $government,
-            'consultancy_total' => $consultancy,
-            'subtotal' => $grand,
-            'discount_amount' => '0.00',
-            'tax_amount' => '0.00',
-            'grand_total' => $grand,
-            'payment_terms' => '50% on acceptance and the balance before filing.',
-            'customer_notes' => 'Government fees are collected separately and paid to the authority.',
-            'created_by' => $actor?->id,
-        ])->save();
-
-        $line = new QuotationLine;
-        $line->forceFill([
-            'quotation_revision_id' => $revision->id,
-            'sort_order' => 1,
-            'line_type' => QuotationLineType::Service,
-            'description' => $service->code.' — '.$service->name,
-            'quantity' => '1.00',
-            'government_fee' => $government,
-            'consultancy_fee' => $consultancy,
-            'discount_amount' => '0.00',
-            'fee_schedule_id' => $fee?->id,
-            'schedule_government_fee' => $government,
-            'schedule_consultancy_fee' => $consultancy,
-            'amounts_adjusted' => false,
-            'tax_amount' => '0.00',
-            'government_total' => $government,
-            'consultancy_total' => $consultancy,
-            'line_total' => $grand,
-        ])->save();
-
-        $quotation->forceFill([
-            'current_revision_id' => $revision->id,
-            'accepted_revision_id' => $status === QuotationStatus::Accepted ? $revision->id : null,
-        ])->save();
     }
 }

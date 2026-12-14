@@ -55,6 +55,42 @@
         </div>
     </x-ui.card>
 
+    @php
+        $catalogue = $catalogue ?? collect();
+        $workflows = $workflows ?? collect();
+        $chosenDocuments = old('document_rows', $service->relationLoaded('requiredDocuments') ? $service->requiredDocuments->map(fn ($row) => ['master_document_id' => $row->master_document_id, 'is_required' => $row->is_required, 'instructions' => $row->instructions])->all() : []);
+        $chosenWorkflow = old('workflow_template_id', $service->relationLoaded('workflowAssignment') ? $service->workflowAssignment?->workflow_template_id : null);
+    @endphp
+    <input type="hidden" name="sync_documents" value="1">
+    <input type="hidden" name="sync_workflow" value="1">
+    <x-ui.card class="p-5">
+        <h2 class="text-sm font-semibold">{{ __('filing.required_documents') }}</h2>
+        <div class="mt-4 grid gap-3">
+            @foreach ($catalogue as $master)
+                @php $current = collect($chosenDocuments)->firstWhere('master_document_id', $master->id); @endphp
+                <label class="grid gap-2 rounded-md border border-line p-3 sm:grid-cols-[auto_1fr_8rem]">
+                    <input type="checkbox" name="document_rows[{{ $master->id }}][master_document_id]" value="{{ $master->id }}" @checked($current)>
+                    <span>
+                        <span class="block text-sm font-medium">{{ $master->name }}</span>
+                        <span class="text-xs text-muted">{{ $master->category?->name }} · {{ $master->reuse_scope->label() }}</span>
+                    </span>
+                    <span class="flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="document_rows[{{ $master->id }}][is_required]" value="1" @checked($current['is_required'] ?? true)>
+                        {{ __('filing.required') }}
+                    </span>
+                </label>
+            @endforeach
+        </div>
+        <div class="mt-4">
+            <x-ui.select id="workflow_template_id" name="workflow_template_id" :label="__('filing.workflow')">
+                <option value="">{{ __('filing.no_workflow') }}</option>
+                @foreach ($workflows as $workflow)
+                    <option value="{{ $workflow->id }}" @selected((string) $chosenWorkflow === (string) $workflow->id)>{{ $workflow->name }}</option>
+                @endforeach
+            </x-ui.select>
+        </div>
+    </x-ui.card>
+
     <div class="flex items-center gap-2">
         <x-ui.button>{{ __('ui.services.save') }}</x-ui.button>
         <x-ui.button variant="secondary" :href="$cancel">{{ __('ui.services.cancel') }}</x-ui.button>

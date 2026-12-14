@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Enums\ClientConstitution;
+use App\Enums\RecordStatus;
+use App\Models\Agent;
 use App\Models\Client;
 use App\Services\Clients\ClientDuplicateDetector;
 use Illuminate\Foundation\Http\FormRequest;
@@ -67,6 +69,15 @@ class SaveClientRequest extends FormRequest
             'pincode' => ['nullable', 'digits:6'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'acknowledge_duplicate' => ['sometimes', 'boolean'],
+            'managed_by_agent' => ['sometimes', 'boolean'],
+            'agent_choice' => ['nullable', Rule::in(['existing', 'new'])],
+            'agent_id' => ['nullable', 'integer', Rule::exists('agents', 'id')],
+            'agent_name' => ['nullable', 'string', 'max:160'],
+            'agent_contact_name' => ['nullable', 'string', 'max:120'],
+            'agent_mobile' => ['nullable', 'string', 'regex:/^[0-9]{10,12}$/'],
+            'agent_email' => ['nullable', 'email', 'max:255'],
+            'agent_office_address' => ['nullable', 'string', 'max:255'],
+            'agent_notes' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
@@ -97,6 +108,26 @@ class SaveClientRequest extends FormRequest
                     'names' => $matches->pluck('legal_name')->join(', '),
                 ]));
             }
+
+            if (! $this->boolean('managed_by_agent')) {
+                return;
+            }
+
+            if ($this->input('agent_choice') === 'new') {
+                if (trim((string) $this->input('agent_name')) === '') {
+                    $validator->errors()->add('agent_name', __('filing.agent_name_required'));
+                }
+
+                return;
+            }
+
+            $agent = Agent::query()->find($this->input('agent_id'));
+            $current = $this->route('client');
+            $currentId = $current instanceof Client ? $current->agent_id : null;
+
+            if (! $agent || ($agent->status !== RecordStatus::Active && $agent->id !== $currentId)) {
+                $validator->errors()->add('agent_id', __('filing.agent_inactive'));
+            }
         });
     }
 
@@ -123,7 +154,42 @@ class SaveClientRequest extends FormRequest
      */
     public function clientAttributes(): array
     {
-        return $this->safe()->except(['acknowledge_duplicate']);
+        $attributes = $this->safe()->except([
+            'acknowledge_duplicate',
+            'managed_by_agent',
+            'agent_choice',
+            'agent_name',
+            'agent_contact_name',
+            'agent_mobile',
+            'agent_email',
+            'agent_office_address',
+            'agent_notes',
+        ]);
+
+        if (! $this->boolean('managed_by_agent') || $this->input('agent_choice') === 'new') {
+            $attributes['agent_id'] = null;
+        }
+
+        return $attributes;
+    }
+
+    /**
+     * @return array<string, ?string>|null
+     */
+    public function newAgent(): ?array
+    {
+        if (! $this->boolean('managed_by_agent') || $this->input('agent_choice') !== 'new') {
+            return null;
+        }
+
+        return [
+            'name' => trim((string) $this->input('agent_name')),
+            'contact_name' => $this->blankToNull('agent_contact_name'),
+            'mobile' => $this->digitsOrNull('agent_mobile'),
+            'email' => $this->blankToNull('agent_email'),
+            'office_address' => $this->blankToNull('agent_office_address'),
+            'notes' => $this->blankToNull('agent_notes'),
+        ];
     }
 
     private function blankToNull(string $key): ?string

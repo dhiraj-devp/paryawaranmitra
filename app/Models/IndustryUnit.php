@@ -22,6 +22,7 @@ class IndustryUnit extends Model
         'name',
         'industry_category',
         'activity',
+        'product_name',
         'site_address_line',
         'site_landmark',
         'site_village',
@@ -32,6 +33,7 @@ class IndustryUnit extends Model
         'plot_number',
         'site_contact_name',
         'site_contact_phone',
+        'owner_name',
         'notes',
     ];
 
@@ -66,12 +68,29 @@ class IndustryUnit extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function enquiries(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Enquiry::class)->orderByDesc('enquiry_date')->orderByDesc('id');
+    }
+
+    public function workOrders(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(WorkOrder::class)->orderByDesc('start_date')->orderByDesc('id');
+    }
+
     public function categoryLabel(): string
     {
         $key = 'ui.units.categories.'.$this->industry_category;
         $label = __($key);
 
         return $label === $key ? $this->industry_category : $label;
+    }
+
+    public function locationLabel(): string
+    {
+        return collect([$this->site_village, $this->site_taluka, $this->site_district])
+            ->filter(fn ($value) => filled($value))
+            ->implode(', ');
     }
 
     /**
@@ -85,6 +104,7 @@ class IndustryUnit extends Model
             'status' => $this->status?->value,
             'industry_category' => $this->industry_category,
             'activity' => $this->activity,
+            'product_name' => $this->product_name,
             'site_address_line' => $this->site_address_line,
             'site_landmark' => $this->site_landmark,
             'site_village' => $this->site_village,
@@ -95,6 +115,7 @@ class IndustryUnit extends Model
             'plot_number' => $this->plot_number,
             'site_contact_name' => $this->site_contact_name,
             'site_contact_phone' => $this->site_contact_phone,
+            'owner_name' => $this->owner_name,
             'notes' => $this->notes,
         ];
     }
